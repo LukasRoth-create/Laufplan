@@ -1,0 +1,92 @@
+import { useState } from "react";
+
+export default function TrainingPlanGenerator() {
+  const [goal, setGoal] = useState("");
+  const [equipment, setEquipment] = useState("");
+  const [plan, setPlan] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function generatePlan(e) {
+    e.preventDefault();
+    setLoading(true);
+    setPlan("");
+
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ goal, equipment }),
+      });
+
+      const data = await res.json();
+      setPlan(data.plan);
+    } catch (err) {
+      console.error(err);
+      setPlan("Fehler beim Erstellen des Plans.");
+    }
+    setLoading(false);
+  }
+
+  return (
+    <div className="flex flex-col items-center p-6 max-w-xl mx-auto">
+      <h1 className="text-2xl font-bold mb-4">🏋️‍♂️ KI-Trainingsplan Generator</h1>
+      <form onSubmit={generatePlan} className="w-full space-y-4">
+        <input
+          type="text"
+          placeholder="Dein Ziel (z.B. Muskelaufbau, Abnehmen)"
+          className="w-full p-2 border rounded"
+          value={goal}
+          onChange={(e) => setGoal(e.target.value)}
+        />
+        <input
+          type="text"
+          placeholder="Verfügbares Equipment (z.B. Hanteln, Bodyweight)"
+          className="w-full p-2 border rounded"
+          value={equipment}
+          onChange={(e) => setEquipment(e.target.value)}
+        />
+        <button
+          type="submit"
+          className="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700"
+        >
+          {loading ? "Erstelle Plan..." : "Plan generieren"}
+        </button>
+      </form>
+
+      {plan && (
+        <div className="mt-6 p-4 bg-gray-100 rounded shadow w-full whitespace-pre-line">
+          <h2 className="font-semibold mb-2">Dein Plan:</h2>
+          <p>{plan}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- API Route (/pages/api/generate.js in Next.js) ---
+
+// import OpenAI from "openai";
+//
+// export default async function handler(req, res) {
+//   if (req.method !== "POST") return res.status(405).end();
+//
+//   const { goal, equipment } = req.body;
+//   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+//
+//   try {
+//     const response = await client.chat.completions.create({
+//       model: "gpt-4o-mini",
+//       messages: [
+//         { role: "system", content: "Du bist ein professioneller Fitnesstrainer." },
+//         { role: "user", content: `Erstelle einen 4-Wochen Trainingsplan. Ziel: ${goal}. Equipment: ${equipment}` },
+//       ],
+//     });
+//
+//     res.status(200).json({ plan: response.choices[0].message.content });
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ plan: "Fehler bei der Generierung." });
+//   }
+// }
